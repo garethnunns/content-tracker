@@ -119,6 +119,10 @@ All the fields of the [files table](#files-table) plus:
 | `_videoFrames`      | Number of frames of video, 1 for stills, so a sequence's add up to its length (unless it's only tracking the [first file](#configsettingsfileslimittofirstfile)) | Number - 0 decimal places
 | `_videoFramesExact` | Whether `_videoFrames` was counted, rather than worked out from the duration & frame rate | checkbox
 | `_videoBitRate`     | Bit rate of the video (b)                   | Number - 0 decimal places
+| `_colorPrimaries`   | Colour primaries the video is tagged with, like `bt709` or `bt2020`, blank if it isn't | Single line text
+| `_colorTransfer`    | Transfer characteristics it's tagged with, like `bt709` or `smpte2084` (PQ), blank if it isn't | Single line text
+| `_colorSpace`       | Colour space (matrix) it's tagged with, like `bt709` or `bt2020nc`, blank if it isn't | Single line text
+| `_colorRange`       | Whether it's tagged as limited (`tv`) or full (`pc`) range, blank if it isn't | Single line text
 | `_audio`            | Whether the media has a audio stream        | checkbox
 | `_audioCodec`       | Audio codec of the media                    | Single line text
 | `_audioSampleRate`  | Sample rate of the audio (KHz)              | Number - 0 decimal places
