@@ -27,6 +27,7 @@ contextBridge.exposeInMainWorld('tracker', {
 	onLog: callback => ipcRenderer.on('tracker:log', (event, entry) => callback(entry)),
 	onState: callback => ipcRenderer.on('tracker:state', (event, state) => callback(state)),
 	onItems: callback => ipcRenderer.on('tracker:items', (event, items) => callback(items)),
+	onFound: callback => ipcRenderer.on('tracker:found', (event, found) => callback(found)),
 	getUpdate: () => ipcRenderer.invoke('update:get'),
 	installUpdate: () => ipcRenderer.invoke('update:install'),
 	onUpdate: callback => ipcRenderer.on('update:state', (event, state) => callback(state)),

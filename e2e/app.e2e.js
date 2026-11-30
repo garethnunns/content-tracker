@@ -606,6 +606,24 @@ test('keeps a tip inside the window, even at the edge of a step', async () => {
 	await expect(bubble).toHaveCSS('position', 'fixed')
 })
 
+test('draws a long list a page at a time, and more as it is scrolled', async () => {
+	await setUp()
+	await Promise.all(Array.from({ length: 349 }, (_, i) => fs.writeFile(path.join(root, `media/shots/frame_${String(i).padStart(4, '0')}.txt`), '')))
+	await page.getByRole('button', { name: 'Dry run' }).click()
+	await expect(page.getByTestId('legend')).toBeVisible()
+
+	const rows = page.getByTestId('tracked').locator('tbody tr')
+	await expect(rows).toHaveCount(300)
+	await expect(page.locator('.more')).toHaveText('50 more')
+	await page.locator('.more').scrollIntoViewIfNeeded()
+	await expect(rows).toHaveCount(350)
+	await expect(page.locator('.more')).toBeHidden()
+
+	// a search is of all of them, not only what's drawn
+	await page.getByRole('searchbox', { name: 'Search' }).fill('frame_0348')
+	await expect(rows).toHaveCount(1)
+})
+
 test('tracks only the files, with folders turned off', async () => {
 	await setUp()
 	await page.getByTestId('track-folders').uncheck()

@@ -116,6 +116,7 @@ function isOurLink(text) {
 const send = (channel, value) => window?.webContents.send(channel, value)
 tracker.on('log', entry => send('tracker:log', entry))
 tracker.on('items', items => send('tracker:items', items))
+tracker.on('found', found => send('tracker:found', found))
 tracker.on('state', state => {
 	send('tracker:state', state)
 	menuBar?.update()

@@ -25,7 +25,7 @@ Download the latest version for Mac (Apple Silicon or Intel), Windows or Linux (
 2. Try a **Dry run** to see what it will change, without affecting your existing data.
 3. **Run once** updates the table, and **Start watching** keeps it up to date.
 
-**Tracked** lists what was found in the last run, with its size, dates and media details - click a heading to sort by it, including when each was first found. After a dry run it's coloured by what it would do: green for new, orange for modified, red for deleted, grey for unchanged. Click anything to stop tracking it by its name, folder or extension, or to skip its folder so nothing in it is looked at.
+**Tracked** lists what was found in the last run, filling in as **Dry run** or **Run once** finds it, with its size, dates and media details - click a heading to sort by it, including when each was first found. After a dry run it's coloured by what it would do: green for new, orange for modified, red for deleted, grey for unchanged. Click anything to stop tracking it by its name, folder or extension, or to skip its folder so nothing in it is looked at.
 
 You can close the window once it's configured and it will carry on in the menu bar (or the tray, on Windows), where you can run it once, start watching or open the settings. Tick **Open at Login** there to have it start with your computer.
 
@@ -116,7 +116,7 @@ All the fields of the [files table](#files-table) plus:
 | `_videoFormat`      | Pixel format of the media                   | Single line text
 | `_videoAlpha`       | Whether the media has an alpha channel      | checkbox
 | `_videoFPS`         | Frames Per Second of the video, 0 for stills| Number - 2 decimal places
-| `_videoFrames`      | Number of frames of video, 1 for stills, so a sequence's add up to its length (unless it's only tracking the [first file](#configsettingsfileslimittofirstfile)) | Number - 0 decimal places
+| `_videoFrames`      | Number of frames of video, 1 for stills, so a sequence's frames add up to its length (unless it's only tracking the [first file](#configsettingsfileslimittofirstfile)) | Number - 0 decimal places
 | `_videoFramesExact` | Whether `_videoFrames` was counted, rather than worked out from the duration & frame rate | checkbox
 | `_videoBitRate`     | Bit rate of the video (b)                   | Number - 0 decimal places
 | `_colorPrimaries`   | Colour primaries the video is tagged with, like `bt709` or `bt2020`, blank if it isn't | Single line text

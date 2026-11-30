@@ -29,12 +29,13 @@ export function projectPath(fullPath, rootPath = '') {
 /**
  * Scan the folders recursively
  * @param {object} files the config's settings.files
- * @param {object} context .cache & .logger
+ * @param {object} context .cache & .logger, and .onFound(table, record), told of each
+ * folder or file as it's found, 'folders' or 'files' and its { fields, parentPath }
  * @returns {object} .folders & .files, each a list of { fields, parentPath },
  * & .errors, a list of what couldn't be read - anything in a folder listed
  * there may be missing from the results
  */
-export async function scan(files, { cache = new MetadataCache(), logger = silentLogger } = {}) {
+export async function scan(files, { cache = new MetadataCache(), logger = silentLogger, onFound = () => {} } = {}) {
 	const { rootPath = '', dirs, rules, mediaMetadata, limitToFirstFile, concurrency } = files
 
 	// limits every file operation in the scan, not per folder
@@ -72,7 +73,9 @@ export async function scan(files, { cache = new MetadataCache(), logger = silent
 
 	async function addFile(fullPath, stat) {
 		const extras = mediaMetadata ? await media(fullPath, stat) : {}
-		result.files.push(record(fullPath, stat, extras))
+		const found = record(fullPath, stat, extras)
+		result.files.push(found)
+		onFound('files', found)
 	}
 
 	async function media(fullPath, stat) {
@@ -135,8 +138,11 @@ export async function scan(files, { cache = new MetadataCache(), logger = silent
 
 		logger.silly('Finding files in %s', dir)
 
-		if(allowed(dir, rules.dirs))
-			result.folders.push(record(dir, stat, { items: names.length }))
+		if(allowed(dir, rules.dirs)) {
+			const found = record(dir, stat, { items: names.length })
+			result.folders.push(found)
+			onFound('folders', found)
+		}
 
 		const entries = await Promise.all(names.map(async name => {
 			const fullPath = path.join(dir, name)

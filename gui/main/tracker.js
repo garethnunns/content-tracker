@@ -3,11 +3,14 @@ import { format } from 'util'
 import { MetadataCache, cacheFile, createTarget, prepareConfig, repeat, syncOnce } from '../../core/index.js'
 
 const MAX_LOG = 500
+// how often what's found during a run goes to the page, rather than every file at once (ms)
+const FOUND_EVERY = 250
 const SHOWN_LEVELS = ['error', 'warn', 'info', 'http']
 
 /**
- * Runs the tracker for the app. Emits 'log' with each line, and 'state' with
- * the state whenever it changes.
+ * Runs the tracker for the app. Emits 'log' with each line, 'state' with
+ * the state whenever it changes, 'items' with the list of what's tracked, and
+ * 'found' with what's been added to it since, as a run the user asked for finds it.
  */
 export class TrackerController extends EventEmitter {
 	log = []
@@ -50,12 +53,35 @@ export class TrackerController extends EventEmitter {
 		this.emit('state', this.state)
 	}
 
-	async #sync(dryRun, config) {
+	/**
+	 * @param {boolean} dryRun
+	 * @param {object} config
+	 * @param {boolean} live whether the list fills in as it's found: not while watching,
+	 * where it'd empty and fill again every time it looked
+	 */
+	async #sync(dryRun, config, live = false) {
 		// a tick of the watch can land during a run the user asked for
 		if(this.state.running)
 			return
 
 		this.#setState({ running: true, nextRun: null })
+
+		const found = { folders: [], files: [] }
+		const send = () => {
+			if(!found.folders.length && !found.files.length)
+				return
+			// one at a time, as there can be more than push(...list) takes
+			for(const table of ['folders', 'files'])
+				for(const item of found[table])
+					this.items[table].push(item)
+			this.emit('found', { folders: found.folders.splice(0), files: found.files.splice(0) })
+		}
+		let sending
+		if(live) {
+			this.items = { folders: [], files: [], dryRun: false, scanning: true }
+			this.emit('items', this.items)
+			sending = setInterval(send, FOUND_EVERY)
+		}
 
 		try {
 			const target = createTarget(config, { logger: this.logger, sessions: this.getSessions() })
@@ -63,8 +89,10 @@ export class TrackerController extends EventEmitter {
 				cache: new MetadataCache(cacheFile(config.settings.files.dirs)),
 				dryRun,
 				confirmDeletes: this.confirmDeletes,
-				logger: this.logger
+				logger: this.logger,
+				onFound: live ? (table, item) => found[table].push(item) : undefined
 			})
+			clearInterval(sending)
 			// the list is kept apart from the state, which goes to the page at every change
 			const { items, ...rest } = summary
 			this.items = { ...items, dryRun }
@@ -76,6 +104,13 @@ export class TrackerController extends EventEmitter {
 			this.#setState({ lastRun: { time: Date.now(), error: err.message } })
 		}
 		finally {
+			clearInterval(sending)
+			if(this.items.scanning) {
+				// it went wrong after finding them, so they're what was found, with nothing to say of them
+				send()
+				this.items = { ...this.items, scanning: false }
+				this.emit('items', this.items)
+			}
 			this.#setState({ running: false })
 		}
 	}
@@ -85,7 +120,7 @@ export class TrackerController extends EventEmitter {
 	 * @param {boolean} dryRun whether to leave the target as it is
 	 */
 	async run(dryRun = false) {
-		await this.#sync(dryRun, prepareConfig(this.getConfig()))
+		await this.#sync(dryRun, prepareConfig(this.getConfig()), true)
 	}
 
 	/**

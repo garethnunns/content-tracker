@@ -60,13 +60,14 @@ watch(() => state.value.lastRun, run => {
 		view.value = 'activity'
 })
 
-// where a run's under way, and what it found
+// where a run's under way: a dry run's list fills in as it goes, and if it fails it's
+// the activity that says why
 function run(dryRun) {
-	view.value = 'activity'
+	view.value = dryRun ? 'tracked' : 'activity'
 	act(async () => {
 		await tracker.run(dryRun)
-		if(dryRun && !state.value.lastRun?.error)
-			view.value = 'tracked'
+		if(dryRun && state.value.lastRun?.error)
+			view.value = 'activity'
 	})
 }
 
@@ -110,6 +111,12 @@ onMounted(async () => {
 	tracker.onLog(entry => log.value.push(entry))
 	tracker.onState(update => state.value = update)
 	tracker.onItems(update => items.value = update)
+	// what a run has found since, added to the list as it goes
+	tracker.onFound(found => items.value = {
+		...items.value,
+		folders: items.value.folders.concat(found.folders),
+		files: items.value.files.concat(found.files)
+	})
 
 	settings.value = await tracker.getConfig()
 

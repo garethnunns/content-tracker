@@ -2,7 +2,7 @@
 2. Try a **Dry run** to see what it will change, without affecting your existing data.
 3. **Run once** updates the table, and **Start watching** keeps it up to date.
 
-**Tracked** lists what was found in the last run, with its size, dates and media details - click a heading to sort by it, including when each was first found. After a dry run it's coloured by what it would do: green for new, orange for modified, red for deleted, grey for unchanged. Click anything to stop tracking it by its name, folder or extension, or to skip its folder so nothing in it is looked at.
+**Tracked** lists what was found in the last run, filling in as **Dry run** or **Run once** finds it, with its size, dates and media details - click a heading to sort by it, including when each was first found. After a dry run it's coloured by what it would do: green for new, orange for modified, red for deleted, grey for unchanged. Click anything to stop tracking it by its name, folder or extension, or to skip its folder so nothing in it is looked at.
 
 You can close the window once it's configured and it will carry on in the menu bar (or the tray, on Windows), where you can run it once, start watching or open the settings. Tick **Open at Login** there to have it start with your computer.
 

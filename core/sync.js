@@ -19,6 +19,9 @@ const empty = () => ({ inserted: 0, updated: 0, deleted: 0 })
  * @param {function} options.confirmDeletes ({ table, count, total }) => Promise of
  * whether to go ahead with a big delete. Without one they aren't confirmed.
  * @param {object} options.logger
+ * @param {function} options.onFound (table, item) told of each folder or file as it's
+ * found, before it's known what the run will do with it: an item as summary.items has
+ * them, with a status of found
  * @returns {Promise} summary of what was found & done
  */
 export async function syncOnce(config, target, {
@@ -27,7 +30,8 @@ export async function syncOnce(config, target, {
 	dryRun = false,
 	allowDeletes = true,
 	confirmDeletes,
-	logger = silentLogger
+	logger = silentLogger,
+	onFound
 } = {}) {
 	// the config's settings, which a run's own options can only turn off
 	const removing = config.settings.removing ?? {}
@@ -39,8 +43,17 @@ export async function syncOnce(config, target, {
 	await cache.load()
 	await found.load()
 
+	const trackFolders = config.settings.files.trackFolders !== false
+
 	logger.verbose('Scanning folders')
-	const scanned = await scan(config.settings.files, { cache, logger })
+	const scanned = await scan(config.settings.files, {
+		cache,
+		logger,
+		onFound: onFound && ((table, { fields }) => {
+			if(table == 'files' || trackFolders)
+				onFound(table, itemOf(fields, 'found', found.get(`${table}:${fields._path}`)))
+		})
+	})
 	logger.info('Found %d folders & %d files', scanned.folders.length, scanned.files.length)
 
 	try {
@@ -51,7 +64,6 @@ export async function syncOnce(config, target, {
 		logger.error('[%s] %s', err.name, err.message)
 	}
 
-	const trackFolders = config.settings.files.trackFolders !== false
 	const summary = {
 		dryRun,
 		found: { folders: trackFolders ? scanned.folders.length : 0, files: scanned.files.length },

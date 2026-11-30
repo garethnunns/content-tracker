@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 import { finderSize } from '../../../../core/format.js'
 
 const props = defineProps({
@@ -51,6 +51,27 @@ const shown = computed(() => {
 		return (x < y ? -1 : x > y ? 1 : 0) * order || a.path.localeCompare(b.path)
 	})
 })
+
+// only so many rows are drawn, and more as it's scrolled to the end: drawing every one of
+// tens of thousands, again each time a run finds more, would bring the window to a halt
+const PAGE = 300
+const limit = ref(PAGE)
+const drawn = computed(() => shown.value.slice(0, limit.value))
+watch([kind, search, sort, only], () => limit.value = PAGE)
+
+const end = useTemplateRef('end')
+let nearEnd
+onMounted(() => {
+	nearEnd = new IntersectionObserver(([entry]) => {
+		if(entry.isIntersecting && limit.value < shown.value.length)
+			limit.value += PAGE
+	}, { rootMargin: '400px' })
+	watch(end, (now, before) => {
+		before && nearEnd.unobserve(before)
+		now && nearEnd.observe(now)
+	}, { immediate: true })
+})
+onBeforeUnmount(() => nearEnd?.disconnect())
 
 const arrow = by => sort.value.by == by ? (sort.value.descending ? '↓' : '↑') : ''
 
@@ -178,7 +199,9 @@ onBeforeUnmount(() => {
 			</button>
 		</p>
 
-		<p v-if="!items.files.length && !items.folders.length" class="empty">Nothing yet - run it, or try a dry run, to see what it tracks.</p>
+		<p v-if="items.scanning" class="legend scanning" role="status" data-test="scanning">Still looking…</p>
+
+		<p v-if="!items.files.length && !items.folders.length" class="empty">{{ items.scanning ? 'Looking through the folders…' : 'Nothing yet - run it, or try a dry run, to see what it tracks.' }}</p>
 
 		<div v-else class="list">
 			<table data-test="tracked">
@@ -191,7 +214,7 @@ onBeforeUnmount(() => {
 				</thead>
 				<tbody>
 					<tr
-						v-for="item in shown"
+						v-for="item in drawn"
 						:key="item.path"
 						:class="items.dryRun ? item.status : ''"
 						:title="items.dryRun ? STATUS[item.status] : ''"
@@ -217,6 +240,7 @@ onBeforeUnmount(() => {
 					</tr>
 				</tbody>
 			</table>
+			<div v-if="limit < shown.length" ref="end" class="more">{{ shown.length - limit }} more</div>
 		</div>
 
 
@@ -272,6 +296,16 @@ onBeforeUnmount(() => {
 }
 
 /* each a filter: pressed shows only those, pressed again shows everything */
+.scanning {
+	color: var(--text-soft);
+}
+
+.more {
+	padding: 10px;
+	color: var(--text-soft);
+	text-align: center;
+}
+
 .legend button {
 	padding: 2px 9px;
 	background: none;

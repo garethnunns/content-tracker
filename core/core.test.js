@@ -586,6 +586,22 @@ describe('sync', () => {
 		expect(summary.files).toEqual({ inserted: 0, updated: 0, deleted: 0 })
 	})
 
+	it('says what it finds as it finds it, before what it will do with it', async () => {
+		const target = new MemoryTarget()
+		const found = []
+		const apply = vi.spyOn(target, 'apply')
+
+		await syncOnce(config(), target, { cache: cache(), onFound: (table, item) => found.push([table, item.path, item.status, apply.mock.calls.length]) })
+
+		expect(found.toSorted()).toEqual([['files', '/a/one.txt', 'found', 0], ['folders', '/', 'found', 0], ['folders', '/a', 'found', 0]])
+	})
+
+	it('only says what files it finds, when it is not tracking folders', async () => {
+		const found = []
+		await syncOnce(config({ trackFolders: false }), new MemoryTarget(), { cache: cache(), onFound: table => found.push(table) })
+		expect(found).toEqual(['files'])
+	})
+
 	it('changes nothing on a dry run', async () => {
 		const target = new MemoryTarget()
 		const summary = await syncOnce(config(), target, { cache: cache(), dryRun: true })
