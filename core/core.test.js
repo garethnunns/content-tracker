@@ -442,6 +442,11 @@ describe('diff', () => {
 		expect(diffs.updates).toEqual([])
 	})
 
+	it('ignores a field the table hasn\'t got, as it can\'t be written', () => {
+		const diffs = diffRecords([local('/a', { _frames: 100 })], [remote('a', '/a')], noParent)
+		expect(diffs.updates).toEqual([])
+	})
+
 	it('removes duplicates', () => {
 		const diffs = diffRecords([local('/a')], [remote('a', '/a'), remote('b', '/a')], noParent)
 		expect(diffs.deletes.map(record => record.id)).toEqual(['b'])

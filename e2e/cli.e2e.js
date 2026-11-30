@@ -104,6 +104,28 @@ test('changes nothing on the second run', async () => {
 	expect(writes()).toBe(before)
 })
 
+test('an older token carries on without a field the table hasn\'t got', async () => {
+	const config = await writeConfig([path.join(root, 'media')])
+	await tracker(['-c', config])
+	// as a field that's new since the table was made, which this token can't add
+	const files = airtable.tables.find(table => table.name == 'Files')
+	files.fields = files.fields.filter(field => field.name != '_videoBitRate')
+	files.records.forEach(record => delete record.fields._videoBitRate)
+	airtable.withoutSchema()
+	await fs.writeFile(path.join(root, 'media/shots/new.txt'), 'new')
+
+	const { code, output } = await tracker(['-c', config])
+	expect(code).toBe(0)
+	expect(output).toContain('has no _videoBitRate field')
+	expect(airtable.records('Files').map(record => record.fields._path).sort()).toEqual(['/shots/new.txt', '/shots/notes.txt'])
+
+	// and it isn't written again and again
+	const writes = () => airtable.requests.filter(request => request.method != 'GET').length
+	const before = writes()
+	await tracker(['-c', config])
+	expect(writes()).toBe(before)
+})
+
 test('a dry run writes nothing', async () => {
 	const { code, output } = await tracker(['-c', await writeConfig([path.join(root, 'media')]), '-d'])
 	expect(code).toBe(0)

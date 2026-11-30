@@ -33,8 +33,9 @@ export function diffRecords(locals, remotes, parentValue) {
 
 		unmatched.delete(fields._path)
 
-		// other fields in the table are the user's own, so only ours count
-		const changed = Object.keys(fields).some(key => !isDeepStrictEqual(fields[key], remote.fields[key]))
+		// other fields in the table are the user's own, so only ours count, and only those
+		// the table has: one it hasn't got can't be written, so it's never a change
+		const changed = Object.keys(fields).some(key => key in remote.fields && !isDeepStrictEqual(fields[key], remote.fields[key]))
 		if(changed)
 			updates.push({ id: remote.id, fields })
 	}

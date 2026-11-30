@@ -5,12 +5,14 @@ import { createServer } from 'http'
  * tests fail the way the real thing would. Reach it with AIRTABLE_ENDPOINT_URL.
  * @param {object} options .token it takes, .accepts(token) for others, like a sign in's,
  * .email who's signed in & .bases they can reach
- * @returns {Promise} .url, .tables, .requests & .close()
+ * @returns {Promise} .url, .tables, .requests, .withoutSchema() to be an older token that
+ * can't read or change the tables, & .close()
  */
 export async function fakeAirtable({ token = 'test-token', accepts = () => false, email = 'someone@example.com', bases = [{ id: 'appTest', name: 'Show content' }] } = {}) {
 	const tables = []
 	const requests = []
 	let nextId = 1
+	let schema = true
 
 	const id = prefix => prefix + String(nextId++).padStart(14, '0')
 	const send = (response, status, body) => {
@@ -18,7 +20,9 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 		response.end(JSON.stringify(body))
 	}
 	const table = key => tables.find(table => table.id == key || table.name == key)
-	const refuse = (response, message) => send(response, 422, { error: { type: 'INVALID', message } })
+	const refuse = (response, error) => send(response, 422, { error: typeof error == 'string' ? { type: 'INVALID', message: error } : error })
+	// as Airtable words it, which is how a field that's missing is told apart
+	const unknownField = name => ({ type: 'UNKNOWN_FIELD_NAME', message: `Unknown field name: "${name}"` })
 
 	function addField(owner, field) {
 		owner.fields.push({ id: id('fld'), ...field })
@@ -46,6 +50,8 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 			return send(response, 200, { bases: bases.map(base => ({ ...base, permissionLevel: 'create' })) })
 
 		const meta = url.pathname.match(/^\/meta\/bases\/[^/]+\/tables(?:\/([^/]+)\/fields)?$/)
+		if(meta && !schema)
+			return send(response, 403, { error: { type: 'INVALID_PERMISSIONS_OR_MODEL_NOT_FOUND' } })
 		if(meta) {
 			if(meta[1]) {
 				addField(table(meta[1]), body)
@@ -72,14 +78,14 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 			if(list.length > 10)
 				return 'Too many records'
 			const unknown = list.flatMap(record => Object.keys(record.fields)).find(name => !names.includes(name))
-			return unknown && `Unknown field name: ${unknown}`
+			return unknown && unknownField(unknown)
 		}
 
 		switch(request.method) {
 			case 'GET': {
 				const unknown = url.searchParams.getAll('fields[]').find(name => !names.includes(name))
 				if(unknown)
-					return refuse(response, `Unknown field name: ${unknown}`)
+					return refuse(response, unknownField(unknown))
 
 				// blanks are left out, as Airtable does
 				const shown = owner.records.map(({ id, fields }) => ({
@@ -122,6 +128,7 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 		tables,
 		requests,
 		records: name => table(name).records,
+		withoutSchema: () => schema = false,
 		close: () => new Promise(resolve => {
 			server.closeAllConnections()
 			server.close(resolve)

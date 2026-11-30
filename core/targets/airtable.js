@@ -83,8 +83,10 @@ export class AirtableTarget {
 			if(response.ok)
 				return response.json()
 
-			const error = new Error(`Airtable said ${await describeError(response)}`)
+			const { description, message } = await describeError(response)
+			const error = new Error(`Airtable said ${description}`)
 			error.status = response.status
+			error.unknownField = response.status == 422 ? unknownField(message) : undefined
 			throw error
 		}
 	}
@@ -221,9 +223,33 @@ export class AirtableTarget {
 
 		const fields = fieldsFor(table, this.mediaMetadata, this.trackFolders)
 		const names = state.readable ?? fields.map(field => field.name)
+		state.unknown ??= new Set()
+
+		let records
+		for(;;)
+			try {
+				records = await this.#records(table, names.filter(name => !state.unknown.has(name)))
+				break
+			}
+			catch(err) {
+				// a token that can't read the schema can't add a field that's new either, so
+				// it carries on without it rather than every run failing
+				if(!err.unknownField || state.unknown.has(err.unknownField) || !names.includes(err.unknownField))
+					throw err
+				this.logger.warn('The %s table has no %s field - add it in Airtable to have it filled in', state.id, err.unknownField)
+				state.unknown.add(err.unknownField)
+			}
+
+		// Airtable leaves out anything blank, and a field the table hasn't got is left out,
+		// so it's never counted as changed
+		const defaults = defaultsFor(fields.filter(field => !state.unknown.has(field.name)))
+		return records.map(record => ({ id: record.id, fields: { ...defaults, ...record.fields } }))
+	}
+
+	async #records(table, names) {
 		const query = new URLSearchParams()
 		names.forEach(name => query.append('fields[]', name))
-		if(this.settings.view && !state.created)
+		if(this.settings.view && !this.#tables[table].created)
 			query.set('view', this.settings.view)
 
 		const records = []
@@ -232,9 +258,7 @@ export class AirtableTarget {
 			records.push(...page.records)
 			query.set('offset', page.offset ?? '')
 		} while(query.get('offset'))
-
-		// Airtable leaves out anything blank
-		return records.map(record => ({ id: record.id, fields: { ...defaultsFor(fields), ...record.fields } }))
+		return records
 	}
 
 	/**
@@ -246,14 +270,16 @@ export class AirtableTarget {
 	async apply(table, diffs) {
 		const path = this.#tablePath(table)
 		const done = { inserted: 0, updated: 0, deleted: 0 }
+		const unknown = this.#tables[table].unknown ?? new Set()
+		const known = fields => Object.fromEntries(Object.entries(fields).filter(([name]) => !unknown.has(name)))
 
 		for(const batch of chunks(diffs.inserts, BATCH)) {
-			await this.#request(path, { method: 'POST', body: { records: batch.map(fields => ({ fields })) } })
+			await this.#request(path, { method: 'POST', body: { records: batch.map(fields => ({ fields: known(fields) })) } })
 			done.inserted += batch.length
 		}
 
 		for(const batch of chunks(diffs.updates, BATCH)) {
-			await this.#request(path, { method: 'PATCH', body: { records: batch } })
+			await this.#request(path, { method: 'PATCH', body: { records: batch.map(({ id, fields }) => ({ id, fields: known(fields) })) } })
 			done.updated += batch.length
 		}
 
@@ -281,5 +307,11 @@ const airtableField = ({ name, type }) => ({ name, ...fieldTypes[type] })
 async function describeError(response) {
 	const body = await response.json().catch(() => ({}))
 	const detail = body.error?.message ?? body.error?.type ?? body.error
-	return `${response.status}${detail ? ` - ${detail}` : ''}`
+	return {
+		description: `${response.status}${detail ? ` - ${detail}` : ''}`,
+		message: typeof body.error?.message == 'string' ? body.error.message : ''
+	}
 }
+
+// Airtable says which, like: Unknown field name: "_frames"
+const unknownField = message => /Unknown field name: "?([^"]+?)"?$/.exec(message)?.[1]

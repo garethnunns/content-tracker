@@ -119,6 +119,31 @@ describe('airtable', () => {
 		expect((await target.fetch('folders'))[0].fields).toMatchObject({ _path: '/a', _size: 0, _parent: [] })
 	})
 
+	it('carries on without a field the table hasn\'t got, when it can\'t add it', async () => {
+		const unknown = '_videoBitRate'
+		const { target, calls } = airtable(({ method, path, search, body }) => {
+			if(path.startsWith('/meta'))
+				return json({ error: { type: 'INVALID_PERMISSIONS' } }, 403)
+			const asked = method == 'GET' ? new URLSearchParams(search).getAll('fields[]') : body.records.flatMap(record => Object.keys(record.fields))
+			if(asked.includes(unknown))
+				return json({ error: { type: 'UNKNOWN_FIELD_NAME', message: `Unknown field name: "${unknown}"` } }, 422)
+			return json({ records: method == 'GET' ? [{ id: 'rec1', fields: { _path: '/a.mov' } }] : body.records })
+		})
+		const warn = vi.spyOn(target.logger, 'warn')
+
+		await target.prepare()
+		const [record] = await target.fetch('files')
+		expect(record.fields).not.toHaveProperty(unknown)
+		expect(warn).toHaveBeenCalledWith(expect.stringContaining('has no %s field'), 'Files', unknown)
+
+		const fields = { _path: '/b.mov', _size: 1, [unknown]: 5000 }
+		const done = await target.apply('files', { inserts: [fields], updates: [{ id: 'rec1', fields }], deletes: [] })
+		expect(done).toMatchObject({ inserted: 1, updated: 1 })
+		const writes = calls.filter(call => call.method == 'POST' || call.method == 'PATCH')
+		expect(writes.map(call => call.body.records[0].fields)).toEqual([{ _path: '/b.mov', _size: 1 }, { _path: '/b.mov', _size: 1 }])
+		warn.mockRestore()
+	})
+
 	it('can not create a table it only has the ID of', async () => {
 		const { target } = airtable(() => json({ tables: [] }), { foldersTable: 'tblIKur1WH3tKxCoI' })
 		await expect(target.prepare()).rejects.toThrow('doesn\'t exist')

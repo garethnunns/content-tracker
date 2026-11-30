@@ -66,7 +66,7 @@ The easiest way in is to sign in with Airtable: **Sign in with Airtable** in the
 Or use a token, from the [Airtable Tokens page](https://airtable.com/create/tokens), with access to your base and these scopes:
 
 - `data.records:read` & `data.records:write`
-- `schema.bases:read` & `schema.bases:write` - for creating the tables. Without these it warns you and carries on with the tables you already have.
+- `schema.bases:read` & `schema.bases:write` - for creating the tables, and adding any new fields to them. Without these it warns you and carries on with the tables and fields you already have.
 
 If you'd rather not keep the token in the config file, leave it blank and set `AIRTABLE_API_KEY` instead, which takes priority.
 
