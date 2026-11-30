@@ -122,7 +122,7 @@ All the fields of the [files table](#files-table) plus:
 | `_colorPrimaries`   | Colour primaries the video is tagged with, like `bt709` or `bt2020`, blank if it isn't | Single line text
 | `_colorTransfer`    | Transfer characteristics it's tagged with, like `bt709` or `smpte2084` (PQ), blank if it isn't | Single line text
 | `_colorSpace`       | Colour space (matrix) it's tagged with, like `bt709` or `bt2020nc`, blank if it isn't | Single line text
-| `_colorRange`       | Whether it's tagged as limited (`tv`) or full (`pc`) range, blank if it isn't | Single line text
+| `_colorRange`       | `limited` or `full`, the range it's tagged with (ffprobe's `tv` & `pc`), blank if it isn't | Single line text
 | `_audio`            | Whether the media has a audio stream        | checkbox
 | `_audioCodec`       | Audio codec of the media                    | Single line text
 | `_audioSampleRate`  | Sample rate of the audio (KHz)              | Number - 0 decimal places

@@ -261,7 +261,8 @@ describe('media values', () => {
 		const values = mediaValues({ streams: [{
 			codec_type: 'video', color_primaries: 'bt2020', color_transfer: 'smpte2084', color_space: 'bt2020nc', color_range: 'pc'
 		}] })
-		expect(values).toMatchObject({ colorPrimaries: 'bt2020', colorTransfer: 'smpte2084', colorSpace: 'bt2020nc', colorRange: 'pc' })
+		expect(values).toMatchObject({ colorPrimaries: 'bt2020', colorTransfer: 'smpte2084', colorSpace: 'bt2020nc', colorRange: 'full' })
+		expect(mediaValues({ streams: [{ codec_type: 'video', color_range: 'tv' }] }).colorRange).toBe('limited')
 	})
 
 	it('leaves colour blank when it isn\'t tagged', () => {

@@ -58,6 +58,9 @@ function frameRate(rate) {
 // ffprobe says unknown for colour a file isn't tagged with, which is left blank
 const colour = value => (!value || value == 'unknown' ? '' : value)
 
+// ffprobe's tv & pc, in the words people know them by
+const RANGES = { tv: 'limited', pc: 'full' }
+
 /**
  * A stream's length from its DURATION tag, where Matroska keeps it, like 00:00:09.994000000
  * @param {string} tag
@@ -123,7 +126,7 @@ export function mediaValues(probe = {}) {
 		colorPrimaries: colour(videoStream?.color_primaries),
 		colorTransfer: colour(videoStream?.color_transfer),
 		colorSpace: colour(videoStream?.color_space),
-		colorRange: colour(videoStream?.color_range),
+		colorRange: RANGES[videoStream?.color_range] ?? '',
 		audio: audioStream !== undefined,
 		audioCodec: audioStream?.codec_name ?? '',
 		audioSampleRate: number(audioStream?.sample_rate),
