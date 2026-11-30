@@ -610,7 +610,8 @@ test('draws a long list a page at a time, and more as it is scrolled', async () 
 	await setUp()
 	await Promise.all(Array.from({ length: 349 }, (_, i) => fs.writeFile(path.join(root, `media/shots/frame_${String(i).padStart(4, '0')}.txt`), '')))
 	await page.getByRole('button', { name: 'Dry run' }).click()
-	await expect(page.getByTestId('legend')).toBeVisible()
+	// ffprobe reads each of them, which takes a while on a slow runner
+	await expect(page.getByTestId('legend')).toBeVisible({ timeout: 30000 })
 
 	const rows = page.getByTestId('tracked').locator('tbody tr')
 	await expect(rows).toHaveCount(300)
