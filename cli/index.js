@@ -31,6 +31,10 @@ const CONFIRM_TIMEOUT = 60 * 1000
 
 const pjson = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)))
 
+// -nc and -nd were always two letters after a single dash, which commander no longer
+// takes: they're --nc and --nd now, and the old ones are turned into those until 2.0
+const OLD_FLAGS = { '-nc': '--nc', '-nd': '--nd' }
+
 const program = new Command()
 program
 	.name('tracker')
@@ -39,8 +43,8 @@ program
 	.option('-c, --config <path>', 'config file path (if none specified template will be created)')
 	.option('-d, --dry-run', 'will do everything apart from updating the tracker')
 	.option('-l, --logging <level>', 'set the logging level')
-	.addOption(new Option('-nc, --no-confirm', 'never ask for confirmation before making large changes'))
-	.addOption(new Option('-nd, --no-delete', 'never remove records'))
+	.addOption(new Option('--nc, --no-confirm', 'never ask for confirmation before making large changes (was -nc)'))
+	.addOption(new Option('--nd, --no-delete', 'never remove records (was -nd)'))
 	.option('-w, --wipe-cache', 'clear the metadata cache')
 	.action(track)
 
@@ -72,7 +76,10 @@ if(checkForUpdates())
 		})
 		.catch(err => logger.debug('Couldn\'t check for a newer version: %s', err.message))
 
-await program.parseAsync(process.argv)
+for(const arg of process.argv.filter(arg => OLD_FLAGS[arg]))
+	logger.warn('%s stops working in 2.0 - use %s instead', arg, OLD_FLAGS[arg])
+
+await program.parseAsync(process.argv.map(arg => OLD_FLAGS[arg] ?? arg))
 
 async function track(options) {
 	if(options.logging && !setLevel(options.logging))

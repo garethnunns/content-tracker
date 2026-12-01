@@ -133,15 +133,41 @@ test('a dry run writes nothing', async () => {
 	expect(airtable.requests.filter(request => request.method != 'GET')).toEqual([])
 })
 
-test('-nd keeps records, -nc removes them without asking', async () => {
+test('--nd keeps records, --nc removes them without asking', async () => {
 	const config = await writeConfig([path.join(root, 'media')])
 	await tracker(['-c', config])
 	await fs.rm(path.join(root, 'media/shots/notes.txt'))
 
-	await tracker(['-c', config, '-nd'])
+	await tracker(['-c', config, '--nd'])
 	expect(airtable.records('Files')).toHaveLength(1)
 
-	await tracker(['-c', config, '-nc'])
+	await tracker(['-c', config, '--nc'])
+	expect(airtable.records('Files')).toHaveLength(0)
+})
+
+test('--no-delete and --no-confirm do the same', async () => {
+	const config = await writeConfig([path.join(root, 'media')])
+	await tracker(['-c', config])
+	await fs.rm(path.join(root, 'media/shots/notes.txt'))
+
+	await tracker(['-c', config, '--no-delete'])
+	expect(airtable.records('Files')).toHaveLength(1)
+
+	await tracker(['-c', config, '--no-confirm'])
+	expect(airtable.records('Files')).toHaveLength(0)
+})
+
+test('-nd and -nc still work until 2.0, and say what to use instead', async () => {
+	const config = await writeConfig([path.join(root, 'media')])
+	await tracker(['-c', config])
+	await fs.rm(path.join(root, 'media/shots/notes.txt'))
+
+	const kept = await tracker(['-c', config, '-nd'])
+	expect(kept.output).toContain('-nd stops working in 2.0 - use --nd instead')
+	expect(airtable.records('Files')).toHaveLength(1)
+
+	const removed = await tracker(['-c', config, '-nc'])
+	expect(removed.output).toContain('-nc stops working in 2.0 - use --nc instead')
 	expect(airtable.records('Files')).toHaveLength(0)
 })
 
@@ -150,7 +176,7 @@ test('an unmounted folder removes nothing and fails for cron', async () => {
 	await tracker(['-c', await writeConfig([media])])
 	await fs.rm(path.join(media, 'shots/notes.txt'))
 
-	const { code } = await tracker(['-c', await writeConfig([media, path.join(root, 'unmounted')]), '-nc'])
+	const { code } = await tracker(['-c', await writeConfig([media, path.join(root, 'unmounted')]), '--nc'])
 
 	expect(code).toBe(1)
 	expect(airtable.records('Files')).toHaveLength(1)

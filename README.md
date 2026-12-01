@@ -178,8 +178,9 @@ Options:
   -c, --config <path>    config file path (if none specified template will be created)
   -d, --dry-run          will do everything apart from updating the tracker
   -l, --logging <level>  set the logging level
-  -nc, --no-confirm      never ask for confirmation before making large changes
-  -nd, --no-delete       never remove records
+  --nc, --no-confirm     never ask for confirmation before making large changes
+                         (was -nc)
+  --nd, --no-delete      never remove records (was -nd)
   -w, --wipe-cache       clear the metadata cache
   -h, --help             display help for command
 
@@ -213,13 +214,17 @@ Specify one of the following levels of logging:
 6. debug
 7. silly
 
-### No Confirm Option: -nc, --no-confirm
+### No Confirm Option: --nc, --no-confirm
 
-By default the script will stop and confirm before it removes more than 10% of the table (if you don't respond in under a minute, or there's no one to ask, as with cron, then it will assume not), but when run with `-nc` it will always delete the records. To never be asked, set [`removing.confirm`](#configsettingsremoving) to `false`.
+By default the script will stop and confirm before it removes more than 10% of the table (if you don't respond in under a minute, or there's no one to ask, as with cron, then it will assume not), but when run with `--nc` it will always delete the records. To never be asked, set [`removing.confirm`](#configsettingsremoving) to `false`.
 
-### No Delete Option: -nd, --no-delete
+_This was `-nc`, which still works, with a warning, until 2.0: change anything that runs it, like a cron job, to `--nc`._
+
+### No Delete Option: --nd, --no-delete
 
 This will still insert and update records, however will not remove them if they have been deleted in the local file system - handy if you are freeing up space on your local disk by deleting media but still want the reference in your tracker. To always keep them, set [`removing.enabled`](#configsettingsremoving) to `false`.
+
+_This was `-nd`, which still works, with a warning, until 2.0: change anything that runs it, like a cron job, to `--nd`._
 
 ### Wipe Cache: -w, --wipe-cache
 
@@ -421,7 +426,7 @@ This limits the number of concurrent file operations across the whole scan, intr
 
 ### config.settings.removing
 
-What happens to the records of files and folders that have gone. `enabled` removes them, and turned off keeps them, like [`-nd`](#no-delete-option--nd---no-delete) every time. `confirm` asks before removing more than 10% of a table, and turned off doesn't, like [`-nc`](#no-confirm-option--nc---no-confirm) every time. Both are on if you leave them out, and the options can only turn them off for a run, _e.g. to keep everything that's been tracked:_
+What happens to the records of files and folders that have gone. `enabled` removes them, and turned off keeps them, like [`--nd`](#no-delete-option---nd---no-delete) every time. `confirm` asks before removing more than 10% of a table, and turned off doesn't, like [`--nc`](#no-confirm-option---nc---no-confirm) every time. Both are on if you leave them out, and the options can only turn them off for a run, _e.g. to keep everything that's been tracked:_
 
 ```json
 "removing": {

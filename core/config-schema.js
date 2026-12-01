@@ -89,12 +89,12 @@ export const configSchema = {
 					additionalProperties: false,
 					properties: {
 						enabled: {
-							description: 'Remove them. Off keeps them, for when media is cleared off a drive but should still be listed. -nd turns it off for a run.',
+							description: 'Remove them. Off keeps them, for when media is cleared off a drive but should still be listed. --nd turns it off for a run.',
 							type: 'boolean',
 							default: true
 						},
 						confirm: {
-							description: 'Warn before removing more than 10% of a table. -nc turns it off for a run.',
+							description: 'Warn before removing more than 10% of a table. --nc turns it off for a run.',
 							type: 'boolean',
 							default: true
 						}
