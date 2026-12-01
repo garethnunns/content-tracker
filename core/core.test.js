@@ -329,7 +329,8 @@ describe('scan', () => {
 		expect(found.folders.map(folder => folder.fields._path)).toEqual(['/', '/a', '/a/b'])
 		expect(found.folders[1].fields._items).toBe(1)
 		expect(found.folders[1].parentPath).toBe('/')
-		expect(found.files[0].fields).toMatchObject({ _path: '/a/b/c.txt', _size: 5 })
+		expect(found.files[0].fields).toMatchObject({ _path: '/a/b/c.txt', _name: 'c.txt', _size: 5 })
+		expect(found.folders.map(folder => folder.fields._name)).toEqual([path.basename(root), 'a', 'b'])
 		expect(found.files[0].parentPath).toBe('/a/b')
 	})
 

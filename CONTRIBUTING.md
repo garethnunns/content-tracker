@@ -28,6 +28,7 @@ Signing in with Google needs the app's client secret, which isn't in git: set `G
 - `core/` is the tracker itself: scanning, the media metadata, working out what's changed and the Airtable and Google Sheets targets. It doesn't know how it's being run, never prints, and logs through the logger it's given. It can be used on its own: `import { syncOnce } from '@generativenoise/content-tracker'`.
 - `cli/` is the command line, which is what npm gets, and `gui/` the Electron & Vue app. Both only wrap `core/`.
 - `e2e/` has the end-to-end tests, and pretend versions of Airtable, Google, npm and GitHub that they run against.
+- The targets, the diff, the schema and the size wording are also used on their own, in a browser, by [Storage Manager](https://store.generativenoise.com/disguise/storage-manager/), a Generative Noise plugin for Disguise Designer that keeps a project's media on Airtable or Google Sheets the same way. They're exported by path for it (`@generativenoise/content-tracker/targets/airtable`, `/targets/google-sheets`, `/diff`, `/schema` and `/format`), so keep them free of Node: nothing from `fs`, `path`, `util` or `process` but through `core/credentials.js`, and a service account's key read only in `core/targets/service-account.js`, which `createTarget` hands in.
 
 ## Commands
 
@@ -76,3 +77,5 @@ If you change what a config can hold, edit `core/config-schema.js` and run `npm 
 ## Licence
 
 Content Tracker is licensed under the [GNU GPL, version 3 or later](LICENSE). By opening a pull request you agree that what you contribute is under that licence too.
+
+The modules exported for [Storage Manager](https://store.generativenoise.com/disguise/storage-manager/) (above) also go out in that plugin under Generative Noise's own licence. By contributing to them you agree to Generative Noise using your contribution there as well.

@@ -46,6 +46,8 @@ export async function scan(files, { cache = new MetadataCache(), logger = silent
 
 	const baseFields = (fullPath, stat) => ({
 		_path: projectPath(fullPath, rootPath),
+		// the name alone, for matching a file wherever it is: as it reached the show (Storage Manager), say
+		_name: path.basename(fullPath),
 		_fullPath: fullPath,
 		_size: stat.size,
 		_sizeText: finderSize(stat.size),

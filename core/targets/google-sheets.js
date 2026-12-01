@@ -1,13 +1,10 @@
-import { JWT } from 'google-auth-library'
-import { promises as fs } from 'fs'
-import { googleCredentials } from '../config.js'
+import { environment, googleCredentials } from '../credentials.js'
 import { TABLE_NOTE, defaultValue, fieldsFor } from '../schema.js'
 import { silentLogger } from '../logger.js'
 import { chunks, delay } from './util.js'
 
 const API = '/v4/spreadsheets'
 const ENDPOINT = 'https://sheets.googleapis.com'
-const SCOPES = ['https://www.googleapis.com/auth/spreadsheets']
 const BATCH = 500 // rows in a request, Sheets limits requests rather than rows
 const MAX_RETRIES = 5
 
@@ -34,24 +31,6 @@ function cellValue(field, cell) {
 			return cell === true || String(cell).toUpperCase() == 'TRUE'
 		default:
 			return String(cell)
-	}
-}
-
-/**
- * Connect to the Sheets API with a service account's key
- * @param {string} file path of the key
- * @returns {function} request ({ url, method, data }) => Promise of { data }
- */
-function serviceAccountRequest(file) {
-	let client
-	return async (options) => {
-		if(!client) {
-			const key = JSON.parse(await fs.readFile(file, 'utf8'))
-			if(key.type != 'service_account')
-				throw new Error(`${file} isn't a service account key`)
-			client = new JWT({ email: key.client_email, key: key.private_key, scopes: SCOPES })
-		}
-		return client.request(options)
 	}
 }
 
@@ -98,7 +77,7 @@ function signedInRequest(session, http) {
  * @param {string[]} options.sheets the tabs to start with, so there's no Sheet1 left over
  * @returns {Promise} of { id, name }
  */
-export async function createSpreadsheet({ session, title, sheets = [], http = globalThis.fetch, env = process.env }) {
+export async function createSpreadsheet({ session, title, sheets = [], http = globalThis.fetch, env = environment() }) {
 	const request = signedInRequest(session, http)
 	const url = (env.GOOGLE_SHEETS_ENDPOINT_URL || ENDPOINT) + API
 	try {
@@ -124,22 +103,28 @@ export class GoogleSheetsTarget {
 	 * @param {boolean} options.trackFolders whether there's a folders sheet at all
 	 * @param {OAuthSession} options.session a Google sign in, used when there's no service account
 	 * @param {function} options.request what makes the requests, for testing
+	 * @param {function} options.serviceAccountRequest (key file) => request, for a service account's key: createTarget hands it in
+	 * @param {object} options.fields the fields of a table, by 'folders' or 'files', in place of schema.js's
 	 * @param {function} options.wait (ms) => Promise
 	 * @param {object} options.logger
 	 */
-	constructor(settings, { mediaMetadata, trackFolders = true, session, request, http = globalThis.fetch, wait = delay, logger = silentLogger, env = process.env }) {
+	constructor(settings, { mediaMetadata, trackFolders = true, session, request, serviceAccountRequest, fields = {}, http = globalThis.fetch, wait = delay, logger = silentLogger, env = environment() }) {
 		this.settings = settings
 		this.mediaMetadata = mediaMetadata
 		this.trackFolders = trackFolders
 		this.wait = wait
 		this.logger = logger
 		this.endpoint = (env.GOOGLE_SHEETS_ENDPOINT_URL || ENDPOINT) + API
+		this.fields = fields
 
 		const credentials = googleCredentials(settings, env)
 		if(request)
 			this.request = request
-		else if(credentials)
+		else if(credentials) {
+			if(!serviceAccountRequest)
+				throw new Error('A service account\'s key can only be used where it can be read: through createTarget')
 			this.request = serviceAccountRequest(credentials)
+		}
 		else if(session) {
 			this.request = signedInRequest(session, http)
 			// a sign in only opens the spreadsheets it's been given (drive.file)
@@ -194,7 +179,7 @@ export class GoogleSheetsTarget {
 
 		for(const table of this.trackFolders ? ['folders', 'files'] : ['files']) {
 			const sheet = this.#sheets[table]
-			const wanted = fieldsFor(table, this.mediaMetadata, this.trackFolders)
+			const wanted = (this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
 			let properties = sheets.find(({ properties }) => properties.title == sheet.name)?.properties
 
 			if(!properties) {
@@ -287,7 +272,7 @@ export class GoogleSheetsTarget {
 		if(this.#sheets[table].missing)
 			return []
 
-		const fields = fieldsFor(table, this.mediaMetadata, this.trackFolders)
+		const fields = (this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
 		const { columns, rows } = await this.#readRows(table)
 
 		return rows.flatMap((row, index) => {
@@ -306,7 +291,7 @@ export class GoogleSheetsTarget {
 	 */
 	async apply(table, diffs) {
 		const sheet = this.#sheets[table]
-		const fields = fieldsFor(table, this.mediaMetadata, this.trackFolders)
+		const fields = (this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
 		const { columns, rows } = await this.#readRows(table)
 
 		const pathColumn = columns.get('_path')

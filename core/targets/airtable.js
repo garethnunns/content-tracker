@@ -1,5 +1,5 @@
 import { TABLE_NOTE, defaultsFor, fieldsFor } from '../schema.js'
-import { airtableToken } from '../config.js'
+import { airtableToken, environment } from '../credentials.js'
 import { silentLogger } from '../logger.js'
 import { chunks, delay } from './util.js'
 
@@ -30,14 +30,16 @@ export class AirtableTarget {
 	 * @param {boolean} options.trackFolders whether there's a folders table at all
 	 * @param {OAuthSession} options.session a sign in, used when there's no token
 	 * @param {function} options.http what makes the requests, normally fetch
+	 * @param {object} options.fields the fields of a table, by 'folders' or 'files', in place of schema.js's
 	 * @param {function} options.wait (ms) => Promise
 	 * @param {object} options.logger
 	 */
-	constructor(settings, { mediaMetadata, trackFolders = true, session, http = globalThis.fetch, wait = delay, logger = silentLogger, env = process.env }) {
+	constructor(settings, { mediaMetadata, trackFolders = true, session, fields = {}, http = globalThis.fetch, wait = delay, logger = silentLogger, env = environment() }) {
 		this.settings = settings
 		this.mediaMetadata = mediaMetadata
 		this.trackFolders = trackFolders
 		this.http = http
+		this.fields = fields
 		this.wait = wait
 		this.logger = logger
 		this.api = env.AIRTABLE_ENDPOINT_URL || API
@@ -151,7 +153,7 @@ export class AirtableTarget {
 
 	async #prepareTable(table, found, dryRun) {
 		const state = this.#tables[table]
-		const wanted = fieldsFor(table, this.mediaMetadata, this.trackFolders)
+		const wanted = (this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
 		const plain = wanted.filter(field => field.type != 'link')
 		const name = state.id
 
@@ -221,7 +223,7 @@ export class AirtableTarget {
 		if(state.missing)
 			return []
 
-		const fields = fieldsFor(table, this.mediaMetadata, this.trackFolders)
+		const fields = (this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
 		const names = state.readable ?? fields.map(field => field.name)
 		state.unknown ??= new Set()
 

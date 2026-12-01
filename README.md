@@ -79,6 +79,7 @@ Fields which are missing are added, and it won't touch any others, so you can ad
 | Field       | Description                                 | Type
 | ---         | ---                                         | ---
 | `_path`     | Unix path to this folder in the project     | Single line text
+| `_name`     | The folder's own name                       | Single line text
 | `_fullPath` | Will store the full path of the folder      | Single line text
 | `_size`     | Size of the folder in bytes                 | Number - 0 decimal places
 | `_sizeText` | The size as the Finder shows it, like `1.84 GB` | Single line text
@@ -94,6 +95,7 @@ Only this smaller table is used when the [mediaMetadata setting](#configsettings
 | Field       | Description                                 | Type
 | ---         | ---                                         | ---
 | `_path`     | Unix path to this file in the project       | Single line text
+| `_name`     | The file's name, for finding it wherever it is, as in a project's [Storage Manager](https://store.generativenoise.com/disguise/storage-manager/) tables | Single line text
 | `_fullPath` | Will store the full path of the file        | Single line text
 | `_size`     | Size of the file in bytes                   | Number - 0 decimal places
 | `_sizeText` | The size as the Finder shows it, like `1.84 GB` | Single line text
@@ -156,7 +158,7 @@ For a computer no one signs in on, like a server running it from cron, use a ser
 
 You can add columns of your own, in any position, and sort or filter however you like: rows are matched by `_path` and only the tracker's own columns are written to. Removing a file removes its whole row, your columns included. Everything is written as plain values, so nothing a file is named can run as a formula.
 
-_A spreadsheet can only hold 10 million cells, and it gets slow well before that - each file takes 7 cells, or 22 with media metadata. If you're tracking hundreds of thousands of files, use Airtable._
+_A spreadsheet can only hold 10 million cells, and it gets slow well before that - each file takes 8 cells, or 23 with media metadata. If you're tracking hundreds of thousands of files, use Airtable._
 
 </details>
 

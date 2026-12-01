@@ -17,6 +17,7 @@ const field = (key, type) => ({ key, name: '_' + key, type })
 
 const commonFields = [
 	field('path', 'text'),
+	field('name', 'text'),
 	field('fullPath', 'text'),
 	field('size', 'integer'),
 	field('sizeText', 'text'),

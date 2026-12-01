@@ -1,5 +1,6 @@
 import { AirtableTarget } from './airtable.js'
 import { GoogleSheetsTarget } from './google-sheets.js'
+import { serviceAccountRequest } from './service-account.js'
 
 /**
  * Connect to where a config tracks its files. Every target has:
@@ -17,6 +18,6 @@ export function createTarget(config, { sessions = {}, ...options } = {}) {
 	const context = { ...options, mediaMetadata: settings.files.mediaMetadata, trackFolders: settings.files.trackFolders !== false }
 
 	if(settings.target == 'googleSheets')
-		return new GoogleSheetsTarget(settings.googleSheets, { ...context, session: sessions.google })
+		return new GoogleSheetsTarget(settings.googleSheets, { ...context, session: sessions.google, serviceAccountRequest })
 	return new AirtableTarget(settings.airtable, { ...context, session: sessions.airtable })
 }

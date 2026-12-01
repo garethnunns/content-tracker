@@ -315,23 +315,8 @@ export function isAllowed(tracked, rules) {
 	return included && !rules.excludes.some(matches)
 }
 
-/**
- * The Airtable token, the environment's first so it needn't be kept in the config
- * @param {object} airtable the config's settings.airtable
- * @returns {string}
- */
-export function airtableToken(airtable, env = process.env) {
-	return env.AIRTABLE_API_KEY || airtable.token || ''
-}
-
-/**
- * Where the Google service account's key is, the environment's first
- * @param {object} sheets the config's settings.googleSheets
- * @returns {string} path, empty if there isn't one
- */
-export function googleCredentials(sheets, env = process.env) {
-	return env.GOOGLE_APPLICATION_CREDENTIALS || sheets.credentials || ''
-}
+// the targets' credentials, kept where a browser can use them too
+export { airtableToken, googleCredentials } from './credentials.js'
 
 /**
  * Whether other people on this computer could read a config with a token in it

@@ -4,6 +4,7 @@ import * as path from 'path'
 import { describe, expect, it, vi } from 'vitest'
 import { AirtableTarget } from './airtable.js'
 import { GoogleSheetsTarget } from './google-sheets.js'
+import { serviceAccountRequest } from './service-account.js'
 import { folderFields, mediaFileFields } from '../schema.js'
 import { FakeSheets } from '../../e2e/fake-google.mjs'
 
@@ -219,9 +220,10 @@ function googleSheets(tabs, mediaMetadata = false) {
 	return { fake, target }
 }
 
-const header = ['_path', '_fullPath', '_size', '_sizeText', '_ctime', '_mtime', '_parent']
-const row = (path, size = 1, extras = []) => [path, '/full' + path, size, `${size} bytes`, 'c', 'm', '/', ...extras]
-const fields = (path, size = 1) => ({ _path: path, _fullPath: '/full' + path, _size: size, _sizeText: `${size} bytes`, _ctime: 'c', _mtime: 'm', _parent: '/' })
+const header = ['_path', '_name', '_fullPath', '_size', '_sizeText', '_ctime', '_mtime', '_parent']
+const nameOf = path => path.split('/').pop()
+const row = (path, size = 1, extras = []) => [path, nameOf(path), '/full' + path, size, `${size} bytes`, 'c', 'm', '/', ...extras]
+const fields = (path, size = 1) => ({ _path: path, _name: nameOf(path), _fullPath: '/full' + path, _size: size, _sizeText: `${size} bytes`, _ctime: 'c', _mtime: 'm', _parent: '/' })
 
 describe('google sheets', () => {
 	it('needs credentials', () => {
@@ -231,9 +233,21 @@ describe('google sheets', () => {
 	it('says when the key is the wrong kind', async () => {
 		const file = path.join(await fs.mkdtemp(path.join(os.tmpdir(), 'tracker-')), 'key.json')
 		await fs.writeFile(file, JSON.stringify({ installed: { client_id: 'an oauth client' } }))
-		const target = new GoogleSheetsTarget({ ...sheetSettings, credentials: file }, { wait, env: {} })
+		const target = new GoogleSheetsTarget({ ...sheetSettings, credentials: file }, { wait, env: {}, serviceAccountRequest })
 		await expect(target.fetch('files')).rejects.toThrow('isn\'t a service account key')
 		await fs.rm(path.dirname(file), { recursive: true })
+	})
+
+	it('says a key can only be used through createTarget, where it can be read', () => {
+		expect(() => new GoogleSheetsTarget({ ...sheetSettings, credentials: 'key.json' }, { wait, env: {} })).toThrow('through createTarget')
+	})
+
+	it('takes the fields of a table in place of its own', async () => {
+		const fields = [{ key: 'path', name: '_path', type: 'text' }, { key: 'status', name: '_status', type: 'text' }]
+		const fake = new FakeSheets({})
+		const target = new GoogleSheetsTarget(sheetSettings, { request: fake.request, wait, env: {}, fields: { files: fields } })
+		await target.prepare()
+		expect(fake.rows('Files')[0]).toEqual(['_path', '_status'])
 	})
 
 	it('creates the sheets with their headers', async () => {

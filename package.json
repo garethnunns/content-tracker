@@ -7,6 +7,11 @@
   "main": "out/main/index.js",
   "exports": {
     ".": "./core/index.js",
+    "./targets/airtable": "./core/targets/airtable.js",
+    "./targets/google-sheets": "./core/targets/google-sheets.js",
+    "./diff": "./core/diff.js",
+    "./schema": "./core/schema.js",
+    "./format": "./core/format.js",
     "./package.json": "./package.json"
   },
   "bin": {
