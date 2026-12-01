@@ -95,7 +95,7 @@ Only this smaller table is used when the [mediaMetadata setting](#configsettings
 | Field       | Description                                 | Type
 | ---         | ---                                         | ---
 | `_path`     | Unix path to this file in the project       | Single line text
-| `_name`     | The file's name, for finding it wherever it is, as in a project's [Storage Manager](https://store.generativenoise.com/disguise/storage-manager/) tables | Single line text
+| `_name`     | The file's own name, for finding it wherever it is | Single line text
 | `_fullPath` | Will store the full path of the file        | Single line text
 | `_size`     | Size of the file in bytes                   | Number - 0 decimal places
 | `_sizeText` | The size as the Finder shows it, like `1.84 GB` | Single line text

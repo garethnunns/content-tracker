@@ -227,7 +227,7 @@ async function openConfig(file) {
 async function confirmDeletes({ table, count }) {
 	// run by cron or the like, there's no one to ask, so it's no rather than a minute's wait
 	if(!process.stdin.isTTY) {
-		logger.warn('Not removing the %d %s, as there\'s no one to ask - run with -nc to allow it', count, table)
+		logger.warn('Not removing the %d %s, as there\'s no one to ask - run with --nc to allow it', count, table)
 		return false
 	}
 
