@@ -38,7 +38,8 @@ export class AirtableTarget {
 		this.settings = settings
 		this.mediaMetadata = mediaMetadata
 		this.trackFolders = trackFolders
-		this.http = http
+		// called on its own, as a browser's fetch refuses to be called on anything but the window
+		this.http = (...args) => http(...args)
 		this.fields = fields
 		this.wait = wait
 		this.logger = logger

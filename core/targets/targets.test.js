@@ -225,6 +225,20 @@ const nameOf = path => path.split('/').pop()
 const row = (path, size = 1, extras = []) => [path, nameOf(path), '/full' + path, size, `${size} bytes`, 'c', 'm', '/', ...extras]
 const fields = (path, size = 1) => ({ _path: path, _name: nameOf(path), _fullPath: '/full' + path, _size: size, _sizeText: `${size} bytes`, _ctime: 'c', _mtime: 'm', _parent: '/' })
 
+describe('fetch', () => {
+	it('is called on its own, as a browser\'s fetch is nothing else', async () => {
+		const answer = { ok: true, status: 200, json: async () => ({ tables: [] }), headers: new Headers() }
+		// a browser's fetch throws Illegal invocation when it's called as a method of anything else
+		const strict = function () {
+			if(this !== undefined && this !== globalThis)
+				throw new TypeError('Illegal invocation')
+			return Promise.resolve(answer)
+		}
+		const target = new AirtableTarget({ base: 'appTest', foldersTable: 'Folders', filesTable: 'Files' }, { mediaMetadata: false, http: strict, wait, env: { AIRTABLE_API_KEY: 'key' } })
+		await expect(target.prepare({ dryRun: true })).resolves.toBeUndefined()
+	})
+})
+
 describe('google sheets', () => {
 	it('needs credentials', () => {
 		expect(() => new GoogleSheetsTarget(sheetSettings, { env: {} })).toThrow('Not signed in to Google')
