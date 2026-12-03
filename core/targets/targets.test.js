@@ -186,6 +186,17 @@ describe('airtable', () => {
 		expect(done).toEqual({ inserted: 23, updated: 0, deleted: 11 })
 	})
 
+	it('sends a date it doesn\'t know as null, as Airtable won\'t take a blank', async () => {
+		const { target, calls } = airtable(() => json({ records: [] }))
+		await target.apply('files', {
+			inserts: [{ _path: '/a.mov', _ctime: '', _mtime: '2026-12-01T10:00:00.000Z', _name: '' }],
+			updates: [{ id: 'rec1', fields: { _path: '/b.mov', _ctime: '', _mtime: '' } }],
+			deletes: []
+		})
+		expect(calls[0].body.records[0].fields).toEqual({ _path: '/a.mov', _ctime: null, _mtime: '2026-12-01T10:00:00.000Z', _name: '' })
+		expect(calls[1].body.records[0].fields).toEqual({ _path: '/b.mov', _ctime: null, _mtime: null })
+	})
+
 	it('waits and retries when rate limited', async () => {
 		let limited = true
 		const { target } = airtable(() => {

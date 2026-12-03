@@ -274,7 +274,13 @@ export class AirtableTarget {
 		const path = this.#tablePath(table)
 		const done = { inserted: 0, updated: 0, deleted: 0 }
 		const unknown = this.#tables[table].unknown ?? new Set()
-		const known = fields => Object.fromEntries(Object.entries(fields).filter(([name]) => !unknown.has(name)))
+		// a date that isn't known is '' in a record, as a blank one is read back, but Airtable
+		// only takes null for it
+		const dates = new Set((this.fields[table] ?? fieldsFor(table, this.mediaMetadata, this.trackFolders))
+			.filter(field => field.type == 'dateTime').map(field => field.name))
+		const known = fields => Object.fromEntries(Object.entries(fields)
+			.filter(([name]) => !unknown.has(name))
+			.map(([name, value]) => [name, dates.has(name) && value === '' ? null : value]))
 
 		for(const batch of chunks(diffs.inserts, BATCH)) {
 			await this.#request(path, { method: 'POST', body: { records: batch.map(fields => ({ fields: known(fields) })) } })

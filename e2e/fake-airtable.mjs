@@ -78,7 +78,12 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 			if(list.length > 10)
 				return 'Too many records'
 			const unknown = list.flatMap(record => Object.keys(record.fields)).find(name => !names.includes(name))
-			return unknown && unknownField(unknown)
+			if(unknown)
+				return unknownField(unknown)
+			// a date field takes a date or null, never '': as Airtable words it
+			const dates = owner.fields.filter(field => field.type == 'dateTime').map(field => field.name)
+			const blank = list.flatMap(record => Object.keys(record.fields).filter(name => dates.includes(name) && record.fields[name] === ''))[0]
+			return blank && { type: 'INVALID_VALUE_FOR_COLUMN', message: `Cannot parse date value "" for field ${blank}` }
 		}
 
 		switch(request.method) {
@@ -91,7 +96,7 @@ export async function fakeAirtable({ token = 'test-token', accepts = () => false
 				const shown = owner.records.map(({ id, fields }) => ({
 					id,
 					fields: Object.fromEntries(Object.entries(fields).filter(([, value]) =>
-						value !== '' && value !== false && !(Array.isArray(value) && !value.length)))
+						value !== '' && value !== null && value !== false && !(Array.isArray(value) && !value.length)))
 				}))
 				return send(response, 200, { records: shown })
 			}
