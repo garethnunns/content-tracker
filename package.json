@@ -60,7 +60,7 @@
   },
   "homepage": "https://github.com/garethnunns/content-tracker#readme",
   "dependencies": {
-    "@inquirer/confirm": "^6.4.0",
+    "@inquirer/confirm": "^8.0.1",
     "chalk": "^6.0.1",
     "commander": "^15.1.0",
     "figlet": "^1.12.0",
