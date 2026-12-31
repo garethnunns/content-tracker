@@ -16,6 +16,11 @@ updates:
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
+    ignore:
+      # 7 and 8 need Node 22.22.2, newer than `engines` promises, and 8 has no cancel(), which
+      # cli/index.js times out with: for the next major version
+      - dependency-name: '@inquirer/confirm'
+        versions: [7.x, 8.x]
 
   - package-ecosystem: github-actions
     directory: /
